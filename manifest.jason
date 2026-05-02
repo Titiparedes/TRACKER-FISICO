@@ -1,0 +1,17 @@
+{
+  "name": "Tracker Táctico - Paredes Ramón",
+  "short_name": "Tracker Táctico",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#12141a",
+  "theme_color": "#1a1c23",
+  "description": "Aplicación de seguimiento de entrenamiento de fuerza y acondicionamiento.",
+  "icons": [
+    {
+      "src": "https://www.pwabuilder.com/assets/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

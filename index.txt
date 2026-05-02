@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    
+    <meta name="theme-color" content="#1a1c23">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Tracker Táctico - Paredes Ramón</title>
+
+    <link rel="manifest" href="manifest.json">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #12141a;
+            --card-bg: #1e2029;
+            --text-main: #e2e4e9;
+            --text-muted: #8b909a;
+            --accent: #2e7d32; 
+            --accent-hover: #388e3c;
+            --success: #4caf50;
+            --danger: #cf3535;
+            --border: #2c2f3d;
+            --panel-bg: #161820;
+            --toast-bg: #1e2029;
+            --highlight: #fbc02d; 
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); line-height: 1.6; padding: 20px; max-width: 850px; margin: auto; }
+        
+        header { text-align: center; margin-bottom: 25px; border-bottom: 2px solid var(--accent); padding-bottom: 15px; position: relative; }
+        header h1 { font-size: 1.8rem; text-transform: uppercase; letter-spacing: 1.5px; color: #fff; }
+        header h1 span { color: var(--accent); }
+        header p { color: var(--text-muted); font-size: 0.95rem; margin-top: 5px; }
+        
+        .header-actions { position: absolute; top: 0; right: 0; display: flex; gap: 10px; }
+        .icon-btn { background: var(--panel-bg); border: 1px solid var(--border); color: var(--text-muted); padding: 8px; border-radius: 6px; cursor: pointer; transition: 0.3s; display: flex; align-items: center; justify-content: center; }
+        .icon-btn:hover { color: var(--text-main); border-color: var(--accent); }
+        .icon-btn svg { width: 18px; height: 18px; fill: currentColor; }
+
+        /* Navegación Multinivel */
+        .nav-section { margin-bottom: 15px; }
+        .nav-section label { display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 5px; letter-spacing: 1px; font-weight: bold; }
+        
+        .nav-scroll { display: flex; overflow-x: auto; gap: 8px; padding-bottom: 8px; scrollbar-width: thin; }
+        .nav-scroll::-webkit-scrollbar { height: 4px; }
+        .nav-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+        
+        .nav-btn { background: var(--card-bg); border: 1px solid var(--border); color: var(--text-muted); padding: 8px 16px; border-radius: 8px; cursor: pointer; white-space: nowrap; font-weight: 600; transition: 0.3s; font-size: 0.85rem; flex-shrink: 0; }
+        .nav-btn:hover { background: var(--border); color: #fff; }
+        
+        /* Estilos Activos por Nivel */
+        #month-selector .nav-btn.active { background: var(--panel-bg); border-color: var(--highlight); color: var(--highlight); }
+        #week-selector .nav-btn.active { background: var(--panel-bg); border-color: #fff; color: #fff; }
+        #day-selector .nav-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+        #day-selector .progress-tab { border-color: var(--highlight); color: var(--highlight); }
+        #day-selector .progress-tab.active { background: rgba(251, 192, 45, 0.1); border-bottom: 3px solid var(--highlight); }
+
+        /* Contenido y Tarjetas */
+        #content-area { min-height: 50vh; margin-top: 10px; }
+        .day-title { font-size: 1.4rem; color: #fff; margin-bottom: 5px; }
+        .day-focus { color: var(--accent); font-size: 0.9rem; margin-bottom: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+        .day-total-time { display: inline-flex; align-items: center; gap: 6px; background: rgba(251, 192, 45, 0.15); color: var(--highlight); padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: bold; margin-bottom: 25px; border: 1px solid rgba(251, 192, 45, 0.3); }
+        
+        .exercise-card { background: var(--card-bg); border-left: 4px solid var(--accent); border-radius: 8px; padding: 16px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .exercise-card.core-card { border-left-color: var(--highlight); }
+        .exercise-card.cond-card { border-left-color: #358ccf; }
+        
+        .exercise-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+        .exercise-title-group { display: flex; flex-direction: column; flex-grow: 1; }
+        .exercise-title-group h3 { color: #fff; font-size: 1.15rem; margin-bottom: 2px; }
+        .est-time { font-size: 0.75rem; color: var(--highlight); font-weight: bold; display: flex; align-items: center; gap: 4px; margin-bottom: 5px; }
+        
+        .clear-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.2rem; padding: 0 5px; transition: 0.2s; }
+        .clear-btn:hover { color: var(--danger); transform: scale(1.1); }
+        
+        .exercise-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 15px; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 6px; }
+        .exercise-meta span { color: var(--text-main); font-weight: 600; margin-left: 4px; }
+
+        /* Sets y Filas */
+        .sets-container { display: flex; flex-direction: column; gap: 6px; }
+        .set-row { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.02); padding: 10px 12px; border-radius: 6px; border: 1px solid transparent; transition: 0.2s; flex-wrap: wrap; }
+        .set-row:hover { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.05); }
+        .set-row.completed { opacity: 0.55; background: rgba(76, 175, 80, 0.08); border-color: rgba(76, 175, 80, 0.3); }
+        
+        .set-info { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 140px; flex-shrink: 0; }
+        .set-info label { cursor: pointer; font-weight: bold; font-size: 0.95rem; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
+        .set-info input[type="checkbox"] { transform: scale(1.3); accent-color: var(--success); cursor: pointer; }
+        .target-text { font-size: 0.85rem; color: var(--accent); font-weight: 600; display: block; margin-bottom: 5px; }
+        
+        .set-inputs { display: flex; gap: 8px; flex-grow: 1; flex-direction: column; justify-content: center; width: 100%; }
+        .input-row { display: flex; gap: 8px; width: 100%; }
+        .input-row input { width: 50%; background: var(--panel-bg); border: 1px solid var(--border); color: #fff; padding: 8px; border-radius: 4px; font-size: 0.9rem; outline: none; transition: 0.2s; }
+        .input-row input:focus:not(:disabled) { border-color: var(--accent); }
+        .input-row input:disabled { background: rgba(0,0,0,0.2); color: var(--text-muted); cursor: not-allowed; border-color: transparent; }
+
+        /* Timer Widget */
+        .timer-widget { position: fixed; bottom: 20px; right: 20px; background: var(--card-bg); border: 2px solid var(--accent); border-radius: 10px; padding: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.7); z-index: 100; width: 230px; transition: transform 0.3s ease-in-out; }
+        .timer-widget.minimized { transform: translateY(calc(100% - 40px)); border-color: var(--border); }
+        .timer-header { display: flex; justify-content: space-between; align-items: center; color: var(--accent); font-weight: bold; margin-bottom: 10px; font-size: 0.95rem; }
+        .timer-header button { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; height: 24px; width: 24px; border-radius: 4px; }
+        .timer-header button:hover { background: var(--panel-bg); color: #fff; }
+        .timer-display { font-size: 2.8rem; font-weight: bold; text-align: center; color: #fff; margin-bottom: 10px; font-family: monospace; letter-spacing: 2px; }
+        .timer-display.finished { color: var(--danger); animation: blink 1s infinite; }
+        .timer-controls { display: flex; gap: 5px; margin-bottom: 10px; justify-content: center; }
+        .timer-controls button { background: var(--panel-bg); border: 1px solid var(--border); color: var(--text-main); padding: 6px; border-radius: 4px; cursor: pointer; flex: 1; font-size: 0.8rem; font-weight: bold; transition: 0.2s; }
+        .timer-controls button:hover { background: var(--border); border-color: var(--highlight); color: var(--highlight); }
+        .timer-actions { display: flex; gap: 5px; }
+        .timer-actions button { flex: 1; padding: 10px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.85rem; transition: 0.2s; }
+        #timer-start-btn { background: var(--accent); color: #fff; }
+        #timer-start-btn:hover { background: var(--accent-hover); }
+        .timer-actions button:last-child { background: var(--panel-bg); color: var(--text-main); border: 1px solid var(--border); }
+        .timer-actions button:last-child:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        /* Modal Configuración RM */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(3px); }
+        .modal { background: var(--card-bg); padding: 25px; border-radius: 10px; width: 90%; max-width: 380px; border: 1px solid var(--border); max-height: 90vh; overflow-y: auto; }
+        .modal h2 { color: #fff; margin-bottom: 10px; font-size: 1.3rem; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+        
+        .rm-form { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; margin-top: 15px; }
+        .rm-item { display: flex; flex-direction: column; gap: 4px; }
+        .rm-item label { font-size: 0.9rem; color: var(--text-muted); font-weight: 600; }
+        .rm-item input { background: var(--panel-bg); border: 1px solid var(--border); padding: 10px; border-radius: 6px; color: #fff; font-weight: bold; font-size: 1rem; }
+        .rm-item input:focus { border-color: var(--accent); outline: none; }
+        
+        .modal-btns { display: flex; justify-content: flex-end; gap: 10px; position: sticky; bottom: 0; background: var(--card-bg); padding-top: 10px; }
+        .modal-btns button { padding: 10px 15px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.9rem; }
+        .btn-cancel { background: var(--panel-bg); color: var(--text-main); }
+        .btn-save { background: var(--accent); color: #fff; }
+
+        /* Toasts */
+        #toast-container { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 1000; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+        .toast { background: var(--toast-bg); color: #fff; padding: 12px 20px; border-radius: 8px; font-size: 0.9rem; font-weight: 500; border-left: 4px solid var(--success); box-shadow: 0 4px 12px rgba(0,0,0,0.6); opacity: 0; transform: translateY(20px); transition: 0.3s; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+
+        /* Progreso */
+        .progress-view { text-align: center; padding: 20px; }
+        .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 15px; margin-top: 20px; }
+        .stat-box { background: var(--panel-bg); padding: 20px; border-radius: 8px; border: 1px solid var(--border); }
+        .stat-box.highlight { border-color: var(--highlight); }
+        .stat-box .value { font-size: 2rem; font-weight: bold; color: #fff; margin-top: 10px; }
+        .stat-box h4 { color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; }
+
+        /* PDF Styles */
+        .pdf-mode { background: #fff !important; color: #000 !important; }
+        .pdf-mode * { color: #000 !important; border-color: #ddd !important; }
+        .pdf-mode .exercise-card { box-shadow: none; border-left: 3px solid #000; margin-bottom: 10px; break-inside: avoid; background: #fff; }
+        .pdf-mode .set-row { background: #f9f9f9; border-bottom: 1px solid #eee; flex-direction: row; justify-content: space-between; }
+        .pdf-mode input { background: transparent !important; color: #000 !important; border: 1px solid #ccc !important; }
+        .pdf-mode .nav-section, .pdf-mode .clear-btn, .pdf-mode .header-actions, .pdf-mode .timer-widget { display: none !important; }
+
+        @media (max-width: 480px) {
+            .set-row { flex-direction: column; align-items: flex-start; }
+            .set-info { max-width: 100%; margin-bottom: 5px; }
+            .timer-widget { left: 50%; right: auto; transform: translateX(-50%); bottom: 10px; width: 90%; max-width: 320px; border-width: 1px; }
+            .timer-widget.minimized { transform: translate(-50%, calc(100% - 40px)); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Tracker <span>Táctico</span></h1>
+        <p>Atleta: Paredes Ramón | Preparación Integral (6 Meses)</p>
+        <div class="header-actions">
+            <button class="icon-btn" onclick="openRMModal()" title="Configurar 1RM">
+                <svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.43-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>
+            </button>
+            <button class="icon-btn" onclick="exportToPDF()" title="Exportar Día a PDF">
+                <svg viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <div class="nav-section">
+        <label>1. Seleccionar Mesociclo</label>
+        <div class="nav-scroll" id="month-selector"></div>
+    </div>
+    
+    <div class="nav-section">
+        <label>2. Seleccionar Microciclo (Semana)</label>
+        <div class="nav-scroll" id="week-selector"></div>
+    </div>
+    
+    <div class="nav-section">
+        <label>3. Seleccionar Día de Entrenamiento</label>
+        <div class="nav-scroll" id="day-selector"></div>
+    </div>
+
+    <main id="content-area"></main>
+
+    <div id="toast-container"></div>
+
+    <div id="timer-widget" class="timer-widget minimized">
+        <div class="timer-header">
+            <span>⏱️ Descanso</span>
+            <button onclick="toggleTimerMinimize()" title="Minimizar/Expandir">🔽</button>
+        </div>
+        <div class="timer-display" id="timer-display">00:00</div>
+        <div class="timer-controls">
+            <button onclick="addTime(30)">+30s</button>
+            <button onclick="addTime(60)">+1m</button>
+            <button onclick="addTime(120)">+2m</button>
+            <button onclick="addTime(180)">+3m</button>
+        </div>
+        <div class="timer-actions">
+            <button id="timer-start-btn" onclick="toggleTimer()">▶ Iniciar</button>
+            <button onclick="resetTimer()">⏹ Reset</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="rm-modal">
+        <div class="modal">
+            <h2>Configuración de 1RM (Kg)</h2>
+            <p style="font-size: 0.8rem; color: var(--text-muted);">
+                Ingresa tus marcas máximas. El sistema calculará los pesos automáticamente. Deja en blanco si aún no los evalúas.
+            </p>
+            <div class="rm-form">
+                <div class="rm-item">
+                    <label>Sentadilla</label>
+                    <input type="number" id="rm-sq" step="1" placeholder="Ej. 120">
+                </div>
+                <div class="rm-item">
+                    <label>Peso Muerto</label>
+                    <input type="number" id="rm-dl" step="1" placeholder="Ej. 130">
+                </div>
+                <div class="rm-item">
+                    <label>Banco Plano</label>
+                    <input type="number" id="rm-bp" step="1" placeholder="Ej. 80">
+                </div>
+                <div class="rm-item">
+                    <label>Remo Prono</label>
+                    <input type="number" id="rm-row" step="1" placeholder="Ej. 75">
+                </div>
+                <div class="rm-item">
+                    <label>Arranque (Snatch)</label>
+                    <input type="number" id="rm-sn" step="1" placeholder="Ej. 50">
+                </div>
+                <div class="rm-item">
+                    <label>Cargada (Clean)</label>
+                    <input type="number" id="rm-cl" step="1" placeholder="Ej. 80">
+                </div>
+            </div>
+            <div class="modal-btns">
+                <button class="btn-cancel" onclick="closeRMModal()">Cancelar</button>
+                <button class="btn-save" onclick="saveRMs()">Guardar Pesos</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. CONFIGURACIÓN Y ESTADO INICIAL ---
+        
+        const defaultRMs = { sq: '', dl: '', bp: '', row: '', sn: '', cl: '' };
+        let currentRMs = JSON.parse(localStorage.getItem('paredes_rms')) || defaultRMs;
+        let appState = JSON.parse(localStorage.getItem('paredes_tracker_data')) || {};
+
+        let currentMonth = 1;
+        let currentWeek = 1;
+        let currentDay = 'd1';
+
+        // Lógica Sistema Soviético
+        const sovietLogic = {
+            1: { 
+                dia1: [ {p:45, r:'8-10'}, {p:55, r:'6-8'}, {p:65, r:'6'}, {p:70, r:'6'}, {p:70, r:'6'}, {p:70, r:'6'}, {p:70, r:'6'}, {p:75, r:'5'}, {p:65, r:'6-8'}, {p:55, r:'8-12'} ],
+                dia2: [ {p:45, r:'8-10'}, {p:55, r:'6-8'}, {p:65, r:'5'}, {p:75, r:'5'}, {p:80, r:'5'}, {p:80, r:'5'}, {p:80, r:'5'} ]
+            },
+            2: { 
+                dia1: [ {p:45, r:'8-10'}, {p:55, r:'6-8'}, {p:65, r:'6'}, {p:70, r:'5'}, {p:75, r:'5'}, {p:75, r:'5'}, {p:75, r:'5'} ],
+                dia2: [ {p:45, r:'8-10'}, {p:55, r:'6-8'}, {p:65, r:'5'}, {p:75, r:'4'}, {p:80, r:'4'}, {p:85, r:'4'}, {p:85, r:'4'}, {p:85, r:'4'} ]
+            },
+            3: { 
+                dia1: [ {p:50, r:'5'}, {p:60, r:'5'}, {p:70, r:'4'}, {p:80, r:'4'}, {p:85, r:'3'}, {p:85, r:'3'}, {p:90, r:'2'} ],
+                dia2: [ {p:50, r:'5'}, {p:60, r:'4'}, {p:70, r:'4'}, {p:80, r:'3'}, {p:85, r:'3'}, {p:90, r:'2'}, {p:90, r:'2'}, {p:95, r:'1'} ]
+            },
+            4: { 
+                dia1: [ {p:50, r:'5'}, {p:60, r:'5'}, {p:70, r:'4'}, {p:70, r:'4'}, {p:70, r:'4'} ],
+                dia2: [ {p:50, r:'5'}, {p:60, r:'4'}, {p:70, r:'3'}, {p:70, r:'3'}, {p:70, r:'3'} ]
+            }
+        };
+
+        // Modificadores Biomecánicos Dinámicos por Mesociclo
+        const mesoVars = {
+            1: {
+                pA: 'Arranque Colgado', pB: 'Cargada Colgante',
+                core1: 'Plancha Copenhague', core2: 'Bird Dog',
+                acc1: 'Sentadilla Búlgara', acc2: 'Dominadas Estrictas',
+                d5_1: 'Remo de Aire (Trote ligero constante) 20 min', d5_2: 'Kettlebell Swings 4x15'
+            },
+            2: {
+                pA: 'Arranque de Potencia', pB: 'Cargada de Potencia',
+                core1: 'Plancha Lateral Dinámica', core2: 'Dead Bug',
+                acc1: 'Estocadas Inversas', acc2: 'Dominadas Neutras',
+                d5_1: 'Remo de Aire (Intervalos 1 min rápido / 1 min lento) 15 min', d5_2: 'Turkish Get Up 3x5 c/lado'
+            },
+            3: {
+                pA: 'Arranque con Pausa (Rodilla)', pB: 'Cargada con Pausa (Rodilla)',
+                core1: 'Rueda Abdominal (Ab Wheel)', core2: 'Paseo del Granjero Asimétrico',
+                acc1: 'Subidas al Cajón Pesadas', acc2: 'Chin-ups (Agarre supino)',
+                d5_1: 'Remo de Aire (Fartlek: Cambios de ritmo libres) 20 min', d5_2: 'Sled Push / Empuje Pesado 4x20m'
+            },
+            4: {
+                pA: 'Arranque Completo (Profundo)', pB: 'Cargada Completa (Profunda)',
+                core1: 'V-Ups (Cortaplumas)', core2: 'Plancha Frontal con Lastre',
+                acc1: 'Sentadilla Cosaca', acc2: 'Pull-ups Isométricas (Pausa arriba)',
+                d5_1: 'Remo de Aire (Steady State 70% RM) 25 min', d5_2: 'Saltos Pliométricos al Cajón 4x6'
+            },
+            5: {
+                pA: 'Complejo: Arranque + Sentadilla', pB: 'Complejo: Cargada + Push Press',
+                core1: 'Elevación de Piernas Colgado', core2: 'Twist Ruso con Disco',
+                acc1: 'Zancadas con Salto (Pliometría)', acc2: 'Dominadas con Lastre',
+                d5_1: 'Remo de Aire (Pirámide: 1-2-3-2-1 min rápidos) 20 min', d5_2: 'Thrusters con Mancuernas 4x10'
+            },
+            6: {
+                pA: 'Arranque (Buscar 1RM / Pesado)', pB: 'Cargada (Buscar 1RM / Pesado)',
+                core1: 'Dragon Flags (Progresión)', core2: 'Pallof Press con Banda',
+                acc1: 'Pistol Squats (Asistidas)', acc2: 'Muscle-ups (o progresiones)',
+                d5_1: 'Remo de Aire (Sprint Final 10 x 1min all-out) 20 min', d5_2: 'Burpees over Bar 4x12'
+            }
+        };
+
+        const condLogic = {
+            1: { cop: '20 seg', bird: '15 seg', mb: '3 reps', remo: '6 x 30" all out (Remo de Aire)' },
+            2: { cop: '25 seg', bird: '20 seg', mb: '4 reps', remo: '8 x 30" all out (Remo de Aire)' },
+            3: { cop: '30 seg', bird: '25 seg', mb: '5 reps', remo: '10 x 30" all out (Remo de Aire)' },
+            4: { cop: '20 seg', bird: '15 seg', mb: '3 reps', remo: '6 x 30" all out (Remo de Aire - Descarga)' }
+        };
+
+        function getWeight(rmValue, percent) {
+            if (!rmValue || rmValue === '' || isNaN(rmValue)) return '—';
+            return Math.round(Number(rmValue) * (percent / 100)) + ' kg';
+        }
+
+        // --- 2. GENERADOR DINÁMICO DE LA RUTINA Y CÁLCULO DE TIEMPOS ---
+        function getRoutineData(month, week) {
+            const sov = sovietLogic[week];
+            const cond = condLogic[week];
+            const vars = mesoVars[month];
+
+            const timeSq = Math.ceil((sov.dia1.length * 1) + ((sov.dia1.length - 1) * 2.5));
+            const timeRow = Math.ceil((sov.dia1.length * 1) + ((sov.dia1.length - 1) * 2));
+            const timeDl = Math.ceil((sov.dia2.length * 1) + ((sov.dia2.length - 1) * 3));
+            const timeBp = Math.ceil((sov.dia2.length * 1) + ((sov.dia2.length - 1) * 2));
+
+            let timeRemoIntervals = 23;
+            if (week === 2) timeRemoIntervals = 32;
+            if (week === 3) timeRemoIntervals = 41;
+
+            let timeCardioD5 = 20;
+            if (month === 2) timeCardioD5 = 15;
+            if (month === 4) timeCardioD5 = 25;
+
+            const day1Total = 10 + timeSq + timeRow;
+            const day2Total = 8 + timeDl + timeBp;
+            const day3Total = 5 + 5 + 6 + 10;
+            const day4Total = timeRemoIntervals + 6 + 10 + 8;
+            const day5Total = timeCardioD5 + 12 + 15;
+
+            return [
+                {
+                    id: 'd1', title: 'Día 1: Fuerza y Potencia A', focus: 'Sistema Soviético (Sentadilla / Remo)', totalTime: day1Total,
+                    exercises: [
+                        { id: 'p1', type: 'power', name: vars.pA, meta: 'Potencia Base | Pausa 2 min', time: '10 min',
+                          sets: [ { target: `3 reps @ ${getWeight(currentRMs.sn, 70)}` }, { target: `3 reps @ ${getWeight(currentRMs.sn, 75)}` }, { target: `2 reps @ ${getWeight(currentRMs.sn, 80)}` }, { target: `2 reps @ ${getWeight(currentRMs.sn, 80)}` } ] 
+                        },
+                        { id: 's1', type: 'strength', name: 'Sentadilla Tras Nuca', meta: `Microciclo ${week} | Pausa 2-3 min`, time: `${timeSq} min`,
+                          sets: sov.dia1.map(s => ({ target: `${s.r} reps @ ${getWeight(currentRMs.sq, s.p)}`, p: s.p })) 
+                        },
+                        { id: 's2', type: 'strength', name: 'Remo Prono', meta: `Microciclo ${week} | Pausa 2 min`, time: `${timeRow} min`,
+                          sets: sov.dia1.map(s => ({ target: `${s.r} reps @ ${getWeight(currentRMs.row, s.p)}`, p: s.p })) 
+                        }
+                    ]
+                },
+                {
+                    id: 'd2', title: 'Día 2: Fuerza y Potencia B', focus: 'Sistema Soviético (Peso Muerto / Banco)', totalTime: day2Total,
+                    exercises: [
+                        { id: 'p2', type: 'power', name: vars.pB, meta: 'Potencia Base | Pausa 2 min', time: '8 min',
+                          sets: [ { target: `3 reps @ ${getWeight(currentRMs.cl, 70)}` }, { target: `3 reps @ ${getWeight(currentRMs.cl, 75)}` }, { target: `2 reps @ ${getWeight(currentRMs.cl, 80)}` } ] 
+                        },
+                        { id: 's3', type: 'strength', name: 'Peso Muerto Rumano', meta: `Microciclo ${week} | Pausa 3 min`, time: `${timeDl} min`,
+                          sets: sov.dia2.map(s => ({ target: `${s.r} reps @ ${getWeight(currentRMs.dl, s.p)}`, p: s.p })) 
+                        },
+                        { id: 's4', type: 'strength', name: 'Banco Plano', meta: `Microciclo ${week} | Pausa 2 min`, time: `${timeBp} min`,
+                          sets: sov.dia2.map(s => ({ target: `${s.r} reps @ ${getWeight(currentRMs.bp, s.p)}`, p: s.p })) 
+                        }
+                    ]
+                },
+                {
+                    id: 'd3', title: 'Día 3: Core y Estabilidad', focus: 'Cadena Lateral y Prevención', totalTime: day3Total,
+                    exercises: [
+                        { id: 'c1', type: 'core', name: vars.core1, meta: 'Pausa 1 min entre vueltas', time: '5 min',
+                          sets: [ { target: `Set 1: ${cond.cop}` }, { target: `Set 2: ${cond.cop}` }, { target: `Set 3: ${cond.cop}` } ]
+                        },
+                        { id: 'c2', type: 'core', name: vars.core2, meta: 'Control Motor | Pausa 1 min', time: '5 min',
+                          sets: [ { target: `Set 1: ${cond.bird}` }, { target: `Set 2: ${cond.bird}` }, { target: `Set 3: ${cond.bird}` } ]
+                        },
+                        { id: 'c3', type: 'power', name: 'Lanzamiento MedBall', meta: 'Explosividad | Pausa 90 seg', time: '6 min',
+                          sets: [ { target: `Set 1: ${cond.mb} por lado` }, { target: `Set 2: ${cond.mb} por lado` }, { target: `Set 3: ${cond.mb} por lado` } ]
+                        },
+                        { id: 'c4', type: 'acc', name: 'Trabajo Analítico de Pierna', meta: 'Máquinas (Aislación) | Pausa 90 seg', time: '10 min',
+                          sets: [ { target: 'Extensión a 1 pierna: 3x6' }, { target: 'Flexión isquios a 1 pierna: 3x6' } ]
+                        }
+                    ]
+                },
+                {
+                    id: 'd4', title: 'Día 4: Metabólico y Unilateral', focus: 'Capacidad Láctica y Asimetrías', totalTime: day4Total,
+                    exercises: [
+                        { id: 'm1', type: 'cond', name: 'Sprints en Remo de Aire (All Out)', meta: 'Pausa de 4 min entre sprints', time: `${timeRemoIntervals} min`,
+                          sets: [ { target: `Objetivo del Microciclo: ${cond.remo}` } ]
+                        },
+                        { id: 'm2', type: 'acc', name: 'Caminata del Granjero', meta: 'Agarre pesado | Pausa 2 min', time: '6 min',
+                          sets: [ { target: `Set 1: 30 seg (Pesado)` }, { target: `Set 2: 30 seg (Pesado)` }, { target: `Set 3: 30 seg (Pesado)` } ]
+                        },
+                        { id: 'm3', type: 'acc', name: vars.acc1, meta: 'Unilateral | Pausa 90 seg por pierna', time: '10 min',
+                          sets: [ { target: 'Set 1: 8 a 10 reps c/lado' }, { target: 'Set 2: 8 a 10 reps c/lado' }, { target: 'Set 3: 8 a 10 reps c/lado' } ]
+                        },
+                        { id: 'm4', type: 'acc', name: vars.acc2, meta: 'Espalda y Agarre | Pausa 2 min', time: '8 min',
+                          sets: [ { target: 'Set 1: Al fallo -1' }, { target: 'Set 2: Al fallo -1' }, { target: 'Set 3: Al fallo -1' } ]
+                        }
+                    ]
+                },
+                {
+                    id: 'd5', title: 'Día 5: Acondicionamiento y Movilidad', focus: 'Capacidad Aeróbica Estructural', totalTime: day5Total,
+                    exercises: [
+                        { id: 'f1', type: 'cond', name: vars.d5_1, meta: 'Trabajo Cardiovascular de Base', time: `${timeCardioD5} min`,
+                          sets: [ { target: 'Completar el bloque sin interrupciones severas' } ]
+                        },
+                        { id: 'f2', type: 'power', name: vars.d5_2, meta: 'Circuito Funcional | Pausa 2 min entre sets', time: '12 min',
+                          sets: [ { target: 'Set 1' }, { target: 'Set 2' }, { target: 'Set 3' }, { target: 'Set 4' } ]
+                        },
+                        { id: 'f3', type: 'core', name: 'Movilidad Activa Global', meta: 'Recuperación y Rango Articular', time: '15 min',
+                          sets: [ { target: 'Elongación estática y dinámica global' } ]
+                        }
+                    ]
+                }
+            ];
+        }
+
+        // --- 3. RENDERIZADO DE INTERFAZ ---
+        function initApp() {
+            renderMonthSelector();
+            renderWeekSelector();
+            renderDaySelector();
+            renderContent();
+        }
+
+        function renderMonthSelector() {
+            const container = document.getElementById('month-selector');
+            container.innerHTML = '';
+            for (let i = 1; i <= 6; i++) {
+                const btn = document.createElement('button');
+                btn.className = `nav-btn ${i === currentMonth ? 'active' : ''}`;
+                btn.textContent = `Mesociclo ${i}`;
+                btn.onclick = () => { currentMonth = i; renderMonthSelector(); renderContent(); };
+                container.appendChild(btn);
+            }
+        }
+
+        function renderWeekSelector() {
+            const container = document.getElementById('week-selector');
+            container.innerHTML = '';
+            for (let i = 1; i <= 4; i++) {
+                const btn = document.createElement('button');
+                btn.className = `nav-btn ${i === currentWeek ? 'active' : ''}`;
+                btn.textContent = `Semana ${i}`;
+                btn.onclick = () => { currentWeek = i; renderWeekSelector(); renderContent(); };
+                container.appendChild(btn);
+            }
+        }
+
+        function renderDaySelector() {
+            const container = document.getElementById('day-selector');
+            container.innerHTML = '';
+            const routineData = getRoutineData(currentMonth, currentWeek);
+            
+            routineData.forEach((dia, idx) => {
+                const btn = document.createElement('button');
+                btn.className = `nav-btn ${dia.id === currentDay ? 'active' : ''}`;
+                btn.textContent = `Día ${idx + 1}`;
+                btn.onclick = () => { currentDay = dia.id; renderDaySelector(); renderContent(); };
+                container.appendChild(btn);
+            });
+
+            const progBtn = document.createElement('button');
+            progBtn.className = `nav-btn progress-tab ${currentDay === 'progress' ? 'active' : ''}`;
+            progBtn.textContent = 'Progreso Global';
+            progBtn.onclick = () => { currentDay = 'progress'; renderDaySelector(); renderContent(); };
+            container.appendChild(progBtn);
+        }
+
+        function renderContent() {
+            const container = document.getElementById('content-area');
+            container.innerHTML = '';
+
+            if (currentDay === 'progress') {
+                renderProgressView(container);
+                return;
+            }
+
+            const routineData = getRoutineData(currentMonth, currentWeek);
+            const dayData = routineData.find(d => d.id === currentDay);
+            if (!dayData) {
+                currentDay = 'd1'; 
+                renderDaySelector();
+                renderContent();
+                return;
+            }
+
+            const h = Math.floor(dayData.totalTime / 60);
+            const m = dayData.totalTime % 60;
+            const timeStr = h > 0 ? `${h}h ${m}min` : `${m}min`;
+
+            container.innerHTML = `
+                <h2 class="day-title">${dayData.title}</h2>
+                <p class="day-focus">Foco: ${dayData.focus}</p>
+                <div class="day-total-time">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    Tiempo Total Estimado: ~${timeStr}
+                </div>
+            `;
+
+            if (!appState[currentMonth]) appState[currentMonth] = {};
+            if (!appState[currentMonth][currentWeek]) appState[currentMonth][currentWeek] = {};
+            if (!appState[currentMonth][currentWeek][currentDay]) appState[currentMonth][currentWeek][currentDay] = {};
+
+            dayData.exercises.forEach((ex) => {
+                if (!appState[currentMonth][currentWeek][currentDay][ex.id]) {
+                    appState[currentMonth][currentWeek][currentDay][ex.id] = {};
+                }
+                const exState = appState[currentMonth][currentWeek][currentDay][ex.id];
+
+                const card = document.createElement('div');
+                card.className = `exercise-card ${ex.type === 'core' ? 'core-card' : ex.type === 'cond' ? 'cond-card' : ''}`;
+
+                let setsHTML = '';
+                ex.sets.forEach((set, setIndex) => {
+                    const sId = setIndex + 1;
+                    const saved = exState[sId] || { weight: '', reps: '', checked: false };
+                    const isCompleted = saved.checked ? 'completed' : '';
+                    const isDisabled = saved.checked ? 'disabled' : '';
+                    
+                    const isLifting = ex.type === 'strength' || ex.type === 'power' || ex.type === 'acc';
+                    
+                    setsHTML += `
+                        <div class="set-row ${isCompleted}" id="row-${ex.id}-${sId}">
+                            <div class="set-info">
+                                <label><input type="checkbox" ${saved.checked ? 'checked' : ''} onclick="return handleCheckClick(event, '${ex.id}', ${sId})"> Set ${sId}</label>
+                            </div>
+                            <div class="set-inputs">
+                                <span class="target-text">🎯 ${set.target} ${set.p ? `(${set.p}% RM)` : ''}</span>
+                                ${isLifting ? `
+                                <div class="input-row">
+                                    <input type="number" id="w-${ex.id}-${sId}" placeholder="Kg reales" value="${saved.weight}" onchange="handleInput('${ex.id}', ${sId}, 'weight', this.value)" ${isDisabled}>
+                                    <input type="number" id="r-${ex.id}-${sId}" placeholder="Reps hechas" value="${saved.reps}" onchange="handleInput('${ex.id}', ${sId}, 'reps', this.value)" ${isDisabled}>
+                                </div>` : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                card.innerHTML = `
+                    <div class="exercise-header">
+                        <div class="exercise-title-group">
+                            <h3>${ex.name}</h3>
+                            <span class="est-time">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                Tiempo estimado: ~${ex.time}
+                            </span>
+                        </div>
+                        <button class="clear-btn" onclick="clearData('${ex.id}')" title="Limpiar datos">✖</button>
+                    </div>
+                    <div class="exercise-meta">
+                        <div>Detalle: <span>${ex.meta}</span></div>
+                    </div>
+                    <div class="sets-container">${setsHTML}</div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // --- 4. MANEJO DE DATOS LOCALES Y BLOQUEOS ---
+        
+        function handleCheckClick(event, exId, sId) {
+            const isChecking = event.target.checked;
+            if (!isChecking) {
+                const confirmed = confirm("⚠️ ¿Seguro que deseas desbloquear y modificar esta serie? Los datos guardados podrían perderse si los sobrescribes.");
+                if (!confirmed) {
+                    event.preventDefault(); 
+                    return false;
+                }
+            }
+            handleCheck(exId, sId, event.target.checked);
+            return true;
+        }
+
+        function handleInput(exId, setId, field, value) {
+            if (!appState[currentMonth][currentWeek][currentDay][exId][setId]) {
+                appState[currentMonth][currentWeek][currentDay][exId][setId] = {};
+            }
+            appState[currentMonth][currentWeek][currentDay][exId][setId][field] = value;
+            localStorage.setItem('paredes_tracker_data', JSON.stringify(appState));
+        }
+
+        function handleCheck(exId, sId, isChecked) {
+            if (!appState[currentMonth][currentWeek][currentDay][exId][sId]) {
+                appState[currentMonth][currentWeek][currentDay][exId][sId] = {};
+            }
+            appState[currentMonth][currentWeek][currentDay][exId][sId].checked = isChecked;
+            localStorage.setItem('paredes_tracker_data', JSON.stringify(appState));
+            
+            const row = document.getElementById(`row-${exId}-${sId}`);
+            row.className = isChecked ? 'set-row completed' : 'set-row';
+            
+            const inputW = document.getElementById(`w-${exId}-${sId}`);
+            const inputR = document.getElementById(`r-${exId}-${sId}`);
+            
+            if (inputW) inputW.disabled = isChecked;
+            if (inputR) inputR.disabled = isChecked;
+
+            if(isChecked) {
+                showToast(`Set ${sId} completado y bloqueado 🔒`);
+            }
+        }
+
+        function clearData(exId) {
+            if(confirm("¿Estás seguro de borrar todos los datos de este ejercicio?")) {
+                appState[currentMonth][currentWeek][currentDay][exId] = {};
+                localStorage.setItem('paredes_tracker_data', JSON.stringify(appState));
+                renderContent();
+                showToast("Datos borrados");
+            }
+        }
+
+        // --- 5. MODAL CONFIGURACIÓN RM ---
+        function openRMModal() {
+            document.getElementById('rm-sq').value = currentRMs.sq;
+            document.getElementById('rm-dl').value = currentRMs.dl;
+            document.getElementById('rm-bp').value = currentRMs.bp;
+            document.getElementById('rm-row').value = currentRMs.row;
+            document.getElementById('rm-sn').value = currentRMs.sn;
+            document.getElementById('rm-cl').value = currentRMs.cl;
+            document.getElementById('rm-modal').style.display = 'flex';
+        }
+
+        function closeRMModal() {
+            document.getElementById('rm-modal').style.display = 'none';
+        }
+
+        function saveRMs() {
+            currentRMs = {
+                sq: document.getElementById('rm-sq').value,
+                dl: document.getElementById('rm-dl').value,
+                bp: document.getElementById('rm-bp').value,
+                row: document.getElementById('rm-row').value,
+                sn: document.getElementById('rm-sn').value,
+                cl: document.getElementById('rm-cl').value
+            };
+            localStorage.setItem('paredes_rms', JSON.stringify(currentRMs));
+            closeRMModal();
+            renderContent();
+            showToast("Pesos RM guardados con éxito.");
+        }
+
+        // --- CÁLCULOS DE PROGRESO PORCENTUAL ---
+        function calculateMesoTotalSets(month) {
+            let total = 0;
+            for (let w = 1; w <= 4; w++) {
+                const routine = getRoutineData(month, w);
+                routine.forEach(day => {
+                    day.exercises.forEach(ex => {
+                        total += ex.sets.length;
+                    });
+                });
+            }
+            return total;
+        }
+
+        function getWeekProgress(month, week) {
+            let completed = 0;
+            let total = 0;
+
+            const routine = getRoutineData(month, week);
+            routine.forEach(day => {
+                day.exercises.forEach(ex => {
+                    total += ex.sets.length;
+                });
+            });
+
+            if (appState[month] && appState[month][week]) {
+                for(let d in appState[month][week]) {
+                    for(let e in appState[month][week][d]) {
+                        for(let s in appState[month][week][d][e]) {
+                            if(appState[month][week][d][e][s].checked) {
+                                completed++;
+                            }
+                        }
+                    }
+                }
+            }
+            return total > 0 ? Math.round((completed/total)*100) : 0;
+        }
+
+        // --- 6. VISTA DE PROGRESO GLOBAL ---
+        function renderProgressView(container) {
+            let totalSets = 0;
+            let totalMonthsActive = new Set();
+            let totalDaysActive = new Set();
+            let totalVolume = 0;
+            let setsPerMonth = {1:0, 2:0, 3:0, 4:0, 5:0, 6:0};
+
+            for(let m in appState) {
+                for(let w in appState[m]) {
+                    for(let d in appState[m][w]) {
+                        let dayHasActivity = false;
+                        for(let e in appState[m][w][d]) {
+                            for(let s in appState[m][w][d][e]) {
+                                const setObj = appState[m][w][d][e][s];
+                                if(setObj.checked) {
+                                    totalSets++;
+                                    totalMonthsActive.add(m);
+                                    dayHasActivity = true;
+                                    setsPerMonth[m]++;
+
+                                    let wVal = parseFloat(setObj.weight);
+                                    let rVal = parseFloat(setObj.reps);
+                                    if(!isNaN(wVal) && !isNaN(rVal)) {
+                                        totalVolume += (wVal * rVal);
+                                    }
+                                }
+                            }
+                        }
+                        if(dayHasActivity) {
+                            totalDaysActive.add(`${m}-${w}-${d}`);
+                        }
+                    }
+                }
+            }
+
+            let breakdownHTML = '';
+            let totalGlobalPossible = 0;
+            
+            for(let i = 1; i <= 6; i++) {
+                let completedSets = setsPerMonth[i] || 0;
+                let totalSetsPossible = calculateMesoTotalSets(i);
+                totalGlobalPossible += totalSetsPossible;
+                
+                let progressPct = totalSetsPossible > 0 ? Math.round((completedSets / totalSetsPossible) * 100) : 0;
+
+                let status = completedSets > 0 
+                    ? `<span style="color:var(--success); font-weight:bold;">${completedSets} / ${totalSetsPossible} series</span>` 
+                    : `<span style="color:var(--text-muted)">Sin iniciar</span>`;
+
+                let weekBreakdown = '';
+                if (completedSets > 0) {
+                    let w1 = getWeekProgress(i, 1);
+                    let w2 = getWeekProgress(i, 2);
+                    let w3 = getWeekProgress(i, 3);
+                    let w4 = getWeekProgress(i, 4);
+                    weekBreakdown = `
+                        <div style="display:flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-top: 6px; padding: 0 4px; border-top: 1px dashed rgba(255,255,255,0.1); padding-top: 6px;">
+                            <span>S1: ${w1}%</span>
+                            <span>S2: ${w2}%</span>
+                            <span>S3: ${w3}%</span>
+                            <span>S4: ${w4}%</span>
+                        </div>
+                    `;
+                }
+
+                breakdownHTML += `
+                    <div style="margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                        <div style="display:flex; justify-content:space-between; margin-bottom: 6px; font-size: 0.95rem;">
+                            <span style="color: var(--text-main); font-weight: 600;">Mesociclo ${i}</span>
+                            ${status}
+                        </div>
+                        <div style="width: 100%; background: rgba(0,0,0,0.4); border-radius: 6px; height: 10px; overflow: hidden; border: 1px solid var(--border); position: relative;">
+                            <div style="width: ${progressPct}%; background: linear-gradient(90deg, var(--accent) 0%, var(--success) 100%); height: 100%; transition: width 0.5s ease;"></div>
+                        </div>
+                        <div style="text-align: right; font-size: 0.8rem; color: var(--highlight); margin-top: 4px; font-weight: bold;">
+                            ${progressPct}% Completado
+                        </div>
+                        ${weekBreakdown}
+                    </div>
+                `;
+            }
+
+            let globalProgressPct = totalGlobalPossible > 0 ? Math.round((totalSets / totalGlobalPossible) * 100) : 0;
+
+            let volumeDisplay = totalVolume > 0 
+                ? (totalVolume >= 1000 ? (totalVolume / 1000).toFixed(1) + ' Tn' : totalVolume + ' Kg') 
+                : '0 Kg';
+
+            container.innerHTML = `
+                <div class="progress-view">
+                    <h2 style="color: #fff; margin-bottom: 5px;">Panel de Rendimiento Detallado</h2>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">Avance Porcentual de los 6 Mesociclos</p>
+                    
+                    <div class="stat-grid">
+                        <div class="stat-box highlight">
+                            <h4>Progreso Total</h4>
+                            <div class="value">${globalProgressPct}%</div>
+                        </div>
+                        <div class="stat-box">
+                            <h4>Series Totales</h4>
+                            <div class="value">${totalSets}</div>
+                        </div>
+                        <div class="stat-box">
+                            <h4>Volumen Movido</h4>
+                            <div class="value">${volumeDisplay}</div>
+                        </div>
+                        <div class="stat-box">
+                            <h4>Días Activos</h4>
+                            <div class="value">${totalDaysActive.size}</div>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-top: 30px; text-align: left;">
+                        
+                        <div style="background: var(--card-bg); padding: 20px; border-radius: 8px; border-left: 4px solid var(--highlight);">
+                            <h3 style="color: var(--highlight); margin-bottom: 20px; font-size: 1.1rem;">Desglose por Mesociclo</h3>
+                            <div style="font-size: 0.9rem; color: var(--text-main);">
+                                ${breakdownHTML}
+                            </div>
+                        </div>
+
+                        <div style="background: var(--card-bg); padding: 20px; border-radius: 8px; border-left: 4px solid var(--accent); height: fit-content;">
+                            <h3 style="color: var(--accent); margin-bottom: 15px; font-size: 1.1rem;">📊 Análisis de Carga</h3>
+                            <p style="font-size: 0.9rem; margin-bottom: 10px; color: var(--text-main);">Tu plan rastrea métricas de hipertrofia y adherencia:</p>
+                            <ul style="font-size: 0.85rem; color: var(--text-muted); padding-left: 20px; line-height: 1.8;">
+                                <li><strong>Progresión Semanal:</strong> Observa cómo aumenta tu porcentaje semana a semana. Al completar la S4 (Descarga), tu mesociclo llegará al 100%.</li>
+                                <li><strong>Volumen Movido (Tonelaje):</strong> Asegúrate de registrar tus <em>Kg reales</em> y <em>Reps</em>. Esto multiplicará el peso movido demostrando tu adaptación estructural.</li>
+                                <li><strong>Días Activos:</strong> Suma cada sesión de entrenamiento real. Intenta mantener consistencia sin importar el porcentaje.</li>
+                            </ul>
+                        </div>
+
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- 7. UTILIDADES (Toasts & PDF) ---
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const t = document.createElement('div');
+            t.className = 'toast';
+            t.textContent = msg;
+            container.appendChild(t);
+            setTimeout(() => t.classList.add('show'), 10);
+            setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 3000);
+        }
+
+        function exportToPDF() {
+            if (currentDay === 'progress') { showToast("Selecciona un día de rutina primero."); return; }
+            showToast("Generando PDF...");
+            const element = document.body;
+            element.classList.add('pdf-mode');
+            
+            const opt = {
+                margin: 10,
+                filename: `Paredes_Mes${currentMonth}_Semana${currentWeek}_${currentDay}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                element.classList.remove('pdf-mode');
+                showToast("PDF Descargado exitosamente.");
+            }).catch(e => { element.classList.remove('pdf-mode'); showToast("Error al generar PDF."); });
+        }
+
+        // --- 8. TEMPORIZADOR INTEGRADO ---
+        let timerInterval = null;
+        let timeRemaining = 0;
+        let isTimerRunning = false;
+        let audioCtx;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function updateTimerDisplay() {
+            const display = document.getElementById('timer-display');
+            const m = Math.floor(timeRemaining / 60).toString().padStart(2, '0');
+            const s = (timeRemaining % 60).toString().padStart(2, '0');
+            display.textContent = `${m}:${s}`;
+        }
+
+        function addTime(seconds) {
+            initAudio(); 
+            timeRemaining += seconds;
+            updateTimerDisplay();
+            document.getElementById('timer-display').classList.remove('finished');
+            document.getElementById('timer-widget').classList.remove('minimized');
+        }
+
+        function toggleTimer() {
+            initAudio(); 
+            if (timeRemaining <= 0 && !isTimerRunning) {
+                showToast("Añade tiempo primero (ej. +1m)");
+                return;
+            }
+            
+            if (isTimerRunning) {
+                clearInterval(timerInterval);
+                isTimerRunning = false;
+                document.getElementById('timer-start-btn').innerHTML = "▶ Iniciar";
+            } else {
+                isTimerRunning = true;
+                document.getElementById('timer-start-btn').innerHTML = "⏸ Pausar";
+                document.getElementById('timer-display').classList.remove('finished');
+                
+                timerInterval = setInterval(() => {
+                    timeRemaining--;
+                    if (timeRemaining <= 0) {
+                        clearInterval(timerInterval);
+                        isTimerRunning = false;
+                        timeRemaining = 0;
+                        document.getElementById('timer-start-btn').innerHTML = "▶ Iniciar";
+                        document.getElementById('timer-display').classList.add('finished');
+                        playTimerBeep();
+                        document.getElementById('timer-widget').classList.remove('minimized');
+                    }
+                    updateTimerDisplay();
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            timeRemaining = 0;
+            document.getElementById('timer-start-btn').innerHTML = "▶ Iniciar";
+            document.getElementById('timer-display').classList.remove('finished');
+            updateTimerDisplay();
+        }
+
+        function toggleTimerMinimize() {
+            const widget = document.getElementById('timer-widget');
+            widget.classList.toggle('minimized');
+        }
+
+        function playTimerBeep() {
+            try {
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'sine';
+                
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+                gain.gain.setValueAtTime(1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.2);
+                gain.gain.setValueAtTime(1, audioCtx.currentTime + 0.2);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.4);
+                gain.gain.setValueAtTime(1, audioCtx.currentTime + 0.4);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.8);
+                
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 1);
+            } catch (e) {
+                console.log("Audio de alerta no soportado en este navegador");
+            }
+        }
+
+        window.onload = () => {
+            initApp();
+            updateTimerDisplay();
+        };
+
+        // Iniciar Service Worker para modo Offline
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                .then(reg => console.log('ServiceWorker registrado con éxito.'))
+                .catch(err => console.log('Error en ServiceWorker: ', err));
+            });
+        }
+    </script>
+</body>
+</html>
